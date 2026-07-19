@@ -1,0 +1,11 @@
+version: "3.9"
+
+services:
+  quickcart-api:
+    image: quickcart-api:v1
+    container_name: quickcart-api
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker

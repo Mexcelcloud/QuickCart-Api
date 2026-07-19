@@ -6,6 +6,8 @@ import com.bricksandcode.quickcart.exception.ProductNotFoundException;
 import com.bricksandcode.quickcart.mapper.ProductMapper;
 import com.bricksandcode.quickcart.model.Product;
 import com.bricksandcode.quickcart.repository.ProductRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,62 +15,87 @@ import java.util.List;
 @Service
 public class ProductService {
 
+    private static final Logger logger =
+            LoggerFactory.getLogger(ProductService.class);
+
     private final ProductRepository repository;
     private final ProductMapper mapper;
 
-    public ProductService(ProductRepository repository, ProductMapper mapper) {
+    public ProductService(ProductRepository repository,
+                          ProductMapper mapper) {
         this.repository = repository;
         this.mapper = mapper;
     }
 
-    // Retrieve all products
     public List<ProductResponse> getAllProducts() {
+
+        logger.info("Retrieving all products.");
+
         return repository.findAll()
                 .stream()
                 .map(mapper::toResponse)
                 .toList();
     }
 
-    // Retrieve one product
     public ProductResponse getProductById(Long id) {
 
+        logger.info("Retrieving product with ID {}", id);
+
         Product product = repository.findById(id)
-                .orElseThrow(() -> new ProductNotFoundException(id));
+                .orElseThrow(() -> {
+                    logger.warn("Product with ID {} not found.", id);
+                    return new ProductNotFoundException(id);
+                });
 
         return mapper.toResponse(product);
     }
 
-    // Create a product
     public ProductResponse createProduct(ProductRequest request) {
+
+        logger.info("Creating new product: {}", request.getName());
 
         Product product = mapper.toEntity(request);
 
-        Product savedProduct = repository.save(product);
+        Product saved = repository.save(product);
 
-        return mapper.toResponse(savedProduct);
+        logger.info("Product created successfully with ID {}", saved.getId());
+
+        return mapper.toResponse(saved);
     }
 
-    // Update a product
     public ProductResponse updateProduct(Long id, ProductRequest request) {
 
-        Product existingProduct = repository.findById(id)
-                .orElseThrow(() -> new ProductNotFoundException(id));
+        logger.info("Updating product with ID {}", id);
 
-        existingProduct.setName(request.getName());
-        existingProduct.setDescription(request.getDescription());
-        existingProduct.setPrice(request.getPrice());
+        Product existing = repository.findById(id)
+                .orElseThrow(() -> {
+                    logger.warn("Product with ID {} not found.", id);
+                    return new ProductNotFoundException(id);
+                });
 
-        Product updatedProduct = repository.save(existingProduct);
+        existing.setName(request.getName());
+        existing.setDescription(request.getDescription());
+        existing.setPrice(request.getPrice());
 
-        return mapper.toResponse(updatedProduct);
+        Product updated = repository.save(existing);
+
+        logger.info("Product {} updated successfully.", id);
+
+        return mapper.toResponse(updated);
     }
 
-    // Delete a product
     public void deleteProduct(Long id) {
 
+        logger.info("Deleting product with ID {}", id);
+
         Product product = repository.findById(id)
-                .orElseThrow(() -> new ProductNotFoundException(id));
+                .orElseThrow(() -> {
+                    logger.warn("Product with ID {} not found.", id);
+                    return new ProductNotFoundException(id);
+                });
 
         repository.delete(product);
+
+        logger.info("Product {} deleted successfully.", id);
     }
 }
